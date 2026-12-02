@@ -1,0 +1,15 @@
+.git
+.github
+.next
+node_modules
+coverage
+playwright-report
+test-results
+supabase/.temp
+supabase/.branches
+.env
+.env*.local
+docs
+tests
+README*.md
+*.log
