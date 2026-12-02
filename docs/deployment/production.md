@@ -1,0 +1,38 @@
+# Production Deployment Guide
+
+## Architecture & Environment Separation
+
+Production uses **Vercel** (Next.js App Router, Node.js runtime) and **Supabase** (PostgreSQL, Auth, Storage, Realtime). Never connect Preview/Staging Vercel deployments to production Supabase credentials.
+
+- **Development**: Local Docker + Supabase CLI (`127.0.0.1:54321` / `54322`).
+- **Preview / Staging**: Dedicated staging Supabase project + Vercel Preview environment variables.
+- **Production**: Production Supabase project + Vercel Production environment variables.
+
+## Required Production Setup Checklist
+
+1. **Create & Harden `app_executor` Role Password**:
+   After applying `supabase/migrations/` to production Supabase, rotate the runtime role password via Supabase SQL Editor:
+   ```sql
+   ALTER ROLE app_executor WITH PASSWORD '<strong-random-secret>';
+   ```
+2. **Configure Transaction Pooler (`DATABASE_URL`)**:
+   Point `DATABASE_URL` in Vercel to Supabase's Supavisor **Transaction Pooler** (`port 6543`) using the `app_executor` credentials. `src/infrastructure/database/client.ts` configures `prepare: false`.
+3. **Disable Public Signups & Enforce MFA**:
+   In Supabase Dashboard -> Authentication -> Providers/Settings:
+   - Disable public email signups (`enable_signup = false`).
+   - Enable TOTP MFA (`enroll` and `verify`).
+   - Bootstrap the initial `SUPER_ADMIN` manually and promote `public.profiles.platform_role = 'SUPER_ADMIN'` via SQL Editor.
+4. **Never Auto-Migrate at Runtime**:
+   Apply migrations intentionally before deploying incompatible app versions using `supabase db push` or controlled release pipelines.
+
+## CI/CD Pipeline
+
+```mermaid
+flowchart LR
+  PR["Push / Pull Request (main)"] --> Q["Format + ESLint + Typecheck + Unit + Audit + Next Build"]
+  PR --> DB["Supabase Start -> DB Reset -> pgTAP -> Integration & Security Tests"]
+  Q --> Gate{"All Checks Green?"}
+  DB --> Gate
+  Gate -->|Yes| Deploy["Controlled Staging / Production Release"]
+  Gate -->|No| Stop["Block Merge / Deployment"]
+```

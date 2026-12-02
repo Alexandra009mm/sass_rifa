@@ -1,0 +1,496 @@
+openapi: 3.1.0
+info:
+  title: Sortia Multi-Tenant Raffle Platform API
+  version: 1.0.0
+  description: Versioned REST API for public raffle reservations, tenant operator workflows, and platform administration.
+servers:
+  - url: /api/v1
+paths:
+  /health:
+    get:
+      summary: Service liveness check
+      responses:
+        "200":
+          description: Service operational
+  /auth/logout:
+    post:
+      summary: Sign out and clear SSR session cookies
+      responses:
+        "200":
+          description: Signed out
+  /public/raffles/{slug}:
+    get:
+      summary: Get published raffle configuration and metadata
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Published raffle detail
+        "404":
+          description: Raffle not found or unpublished
+  /public/raffles/{slug}/tickets:
+    get:
+      summary: Get paginated non-PII ticket availability
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [AVAILABLE, RESERVED, PAID]
+      responses:
+        "200":
+          description: Ticket page and counts
+  /public/raffles/{slug}/og:
+    get:
+      summary: Generate dynamic 1200x630 Open Graph PNG image
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: PNG image
+  /public/raffles/{slug}/reservations:
+    post:
+      summary: Atomically reserve tickets for an anonymous buyer
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticketNumbers, buyerName, buyerPhone, privacyAccepted]
+              properties:
+                ticketNumbers:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                  maxItems: 20
+                buyerName:
+                  type: string
+                buyerPhone:
+                  type: string
+                buyerEmail:
+                  type: string
+                privacyAccepted:
+                  type: boolean
+                  const: true
+      responses:
+        "201":
+          description: Reservation created
+        "200":
+          description: Idempotent replay of existing reservation
+        "409":
+          description: Ticket unavailable, raffle closed, or idempotency payload conflict
+        "429":
+          description: Rate limit exceeded
+  /raffles:
+    get:
+      summary: List raffles assigned to the authenticated CLIENT_OPERATOR
+      responses:
+        "200":
+          description: Operator raffles list
+        "401":
+          description: Unauthenticated
+  /raffles/{id}/summary:
+    get:
+      summary: Get financial and ticket inventory summary for a raffle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Operational summary
+  /raffles/{id}/reservations:
+    get:
+      summary: List reservations for an owned raffle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Reservations page
+  /raffles/{id}/payments:
+    get:
+      summary: List payments for an owned raffle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Payments page
+  /reservations/{id}/release:
+    post:
+      summary: Release a pending or expired reservation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Reservation released
+        "409":
+          description: Cannot release confirmed/paid reservation
+  /payments/{id}/confirm:
+    post:
+      summary: Confirm a pending payment atomically
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Payment confirmed
+        "409":
+          description: Duplicate confirmation or reassigned tickets
+  /payments/{id}/reject:
+    post:
+      summary: Reject a pending payment and release reserved tickets
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Payment rejected
+  /payments/{id}/proof:
+    get:
+      summary: Get short-lived signed URL for private payment proof
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Signed URL payload
+    post:
+      summary: Upload private payment proof image (PNG/JPEG/WebP)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Proof attached
+  /raffles/{id}/promotions:
+    get:
+      summary: List generated promotional assets with signed download URLs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Promo assets list
+    post:
+      summary: Generate deterministic 1080x1080 or 1080x1920 promotional PNG
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [format]
+              properties:
+                format:
+                  type: string
+                  enum: [SQUARE_1080, STORY_1080_1920]
+      responses:
+        "201":
+          description: New promotional asset generated
+        "200":
+          description: Existing promotional asset reused
+  /admin/clients:
+    get:
+      summary: List client tenants (SUPER_ADMIN + AAL2)
+      responses:
+        "200":
+          description: Clients list
+    post:
+      summary: Create client tenant (SUPER_ADMIN + AAL2)
+      responses:
+        "201":
+          description: Client created
+  /admin/clients/{id}:
+    get:
+      summary: Get client details, memberships, and assigned raffles
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Client detail
+    patch:
+      summary: Update client status or contact info
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Client updated
+  /admin/clients/{id}/invite:
+    post:
+      summary: Invite CLIENT_OPERATOR to an active client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Operator invited
+  /admin/memberships/{id}:
+    patch:
+      summary: Activate or revoke operator membership
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Membership updated
+  /admin/raffles:
+    get:
+      summary: List all raffles (SUPER_ADMIN + AAL2)
+      responses:
+        "200":
+          description: Raffles list
+    post:
+      summary: Create draft raffle with tickets (SUPER_ADMIN + AAL2)
+      responses:
+        "201":
+          description: Raffle created
+  /admin/raffles/{id}:
+    get:
+      summary: Get full admin raffle detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Raffle detail
+    patch:
+      summary: Update raffle commercial or legal settings
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Raffle updated
+  /admin/raffles/{id}/publish:
+    post:
+      summary: Publish raffle after verifying legal and theme checklist
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Raffle published
+  /admin/raffles/{id}/pause:
+    post:
+      summary: Pause active raffle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Raffle paused
+  /admin/raffles/{id}/finish:
+    post:
+      summary: Close raffle permanently
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Raffle finished
+  /admin/raffles/{id}/archive:
+    post:
+      summary: Archive paused or finished raffle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Raffle archived
+  /admin/raffles/{id}/theme:
+    get:
+      summary: Read Design Studio workspace
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Theme workspace
+    put:
+      summary: Save draft theme configuration (SUPER_ADMIN + AAL2)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Draft saved
+  /admin/raffles/{id}/theme/publish:
+    post:
+      summary: Publish draft theme version (SUPER_ADMIN + AAL2)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Theme published
+  /admin/raffles/{id}/assets:
+    get:
+      summary: List media assets uploaded for a raffle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Assets list
+    post:
+      summary: Upload validated image asset to private Storage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Asset uploaded
+  /admin/audit-logs:
+    get:
+      summary: List immutable audit logs (SUPER_ADMIN + AAL2)
+      responses:
+        "200":
+          description: Audit log entries
