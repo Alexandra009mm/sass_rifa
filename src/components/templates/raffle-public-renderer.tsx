@@ -1,4 +1,4 @@
-import { Calendar, Landmark, Phone, ShieldCheck, Ticket } from "lucide-react";
+import { Calendar, Landmark, Phone, Ticket } from "lucide-react";
 import { TicketBoard } from "@/components/public/ticket-board";
 import type { RaffleThemeConfig } from "@/modules/themes/theme.schema";
 import type { PublicTicketView, TicketGridSummary } from "@/modules/tickets/ticket.service";
@@ -283,32 +283,8 @@ export function RafflePublicRenderer({
         </div>
       </section>
     ),
-    terms: (
-      <footer
-        key="terms"
-        className={`${cardRadiusClass} ${borderStyleClass} p-5 sm:p-6`}
-        style={{
-          backgroundColor: colors.surface,
-          borderColor: `${colors.accent}33`,
-        }}
-      >
-        <div className="flex items-center gap-2 text-sm font-bold">
-          <ShieldCheck className="h-4 w-4" style={{ color: colors.accent }} aria-hidden="true" />
-          Condiciones y términos aplicables
-        </div>
-        <p
-          className="mt-2 whitespace-pre-line text-xs leading-relaxed"
-          style={{ color: colors.mutedText }}
-        >
-          {raffle.legalTerms}
-        </p>
-        {raffle.legalAuthorizationRef ? (
-          <p className="mt-2 text-xs font-semibold" style={{ color: colors.accent }}>
-            Referencia / autorización: {raffle.legalAuthorizationRef}
-          </p>
-        ) : null}
-      </footer>
-    ),
+    // Public terms/authorization footer card intentionally omitted while preserving schema compatibility.
+    terms: null,
   };
 
   return (

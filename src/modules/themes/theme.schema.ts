@@ -61,7 +61,7 @@ export const raffleThemeConfigSchema = z.object({
     .refine((items) => new Set(items).size === items.length, {
       message: "Las secciones no pueden repetirse.",
     })
-    .default(["hero", "gallery", "board", "instructions", "terms"]),
+    .default(["hero", "gallery", "board", "instructions"]),
   flags: z.object({
     showProgressBar: z.boolean().default(true),
     showCountdown: z.boolean().default(true),

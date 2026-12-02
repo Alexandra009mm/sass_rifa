@@ -126,12 +126,14 @@ export function DesignStudio({
     [assetUrlByPath, config, raffle],
   );
 
+  const visibleSectionOrder = config.sectionOrder.filter((sec) => sec !== "terms");
+
   function moveSection(index: number, delta: -1 | 1) {
     const target = index + delta;
-    if (target < 0 || target >= config.sectionOrder.length) {
+    if (target < 0 || target >= visibleSectionOrder.length) {
       return;
     }
-    const next = [...config.sectionOrder];
+    const next = [...visibleSectionOrder];
     const current = next[index]!;
     const swap = next[target]!;
     next[index] = swap;
@@ -547,7 +549,7 @@ export function DesignStudio({
               <div className="space-y-2 border-t border-brand-border pt-3">
                 <p className="text-xs font-bold uppercase text-brand-forest">Orden de secciones</p>
                 <ul className="space-y-1.5">
-                  {config.sectionOrder.map((sec, idx) => (
+                  {visibleSectionOrder.map((sec, idx) => (
                     <li
                       key={sec}
                       className="flex items-center justify-between rounded-xl border border-brand-border px-3 py-1.5 text-xs"
@@ -566,7 +568,7 @@ export function DesignStudio({
                         <button
                           type="button"
                           onClick={() => moveSection(idx, 1)}
-                          disabled={idx === config.sectionOrder.length - 1}
+                          disabled={idx === visibleSectionOrder.length - 1}
                           aria-label={`Bajar ${SECTION_LABELS[sec]}`}
                           className="rounded p-1 hover:bg-brand-cream disabled:opacity-40"
                         >

@@ -45,6 +45,8 @@ test.describe("Sortia public, operator & responsive workflows", () => {
     await page.goto("/r/gran-rifa-navidad");
     await expect(page.getByRole("heading", { name: /Gran Rifa de Fin de Año/i })).toBeVisible();
     await expect(page.getByText(/Lotería de Bogotá/i)).toBeVisible();
+    await expect(page.getByText("Condiciones y términos aplicables")).toHaveCount(0);
+    await expect(page.getByText(/Referencia \/ autorización:/i)).toHaveCount(0);
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
