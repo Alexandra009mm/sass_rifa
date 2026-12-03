@@ -39,6 +39,12 @@ test.describe("Sortia public, operator & responsive workflows", () => {
     await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
   });
 
+  test("handles /set-password cleanly when visited without an invite session", async ({ page }) => {
+    await page.goto("/set-password");
+    await expect(page.getByRole("heading", { name: "Activa tu cuenta" })).toBeVisible();
+    await expect(page.getByText(/enlace de invitación no es válido o ya expiró/i)).toBeVisible();
+  });
+
   test("allows public buyer to inspect published raffle and submit reservation", async ({
     page,
   }) => {

@@ -13,6 +13,15 @@ describe("CSRF origin checks and input schemas", () => {
     });
     expect(() => assertAuthenticatedMutationOrigin(req)).not.toThrow();
     expect(() => assertSameOriginRequest(req)).not.toThrow();
+
+    const forwardedReq = new Request("https://sortia.example.com/api/v1/auth/logout", {
+      method: "POST",
+      headers: {
+        origin: "https://sortia.example.com",
+        "x-forwarded-host": "sortia.example.com, internal-proxy",
+      },
+    });
+    expect(() => assertAuthenticatedMutationOrigin(forwardedReq)).not.toThrow();
   });
 
   it("blocks cross-origin requests on mutating endpoints", () => {
