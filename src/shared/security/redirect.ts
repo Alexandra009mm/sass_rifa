@@ -1,4 +1,11 @@
-const ALLOWED_REDIRECT_PREFIXES = ["/admin", "/dashboard", "/mfa", "/login", "/r/"] as const;
+const ALLOWED_REDIRECT_PREFIXES = [
+  "/admin",
+  "/dashboard",
+  "/mfa",
+  "/login",
+  "/set-password",
+  "/r/",
+] as const;
 
 /**
  * Sanitizes internal redirect targets to prevent Open Redirect vulnerabilities.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,6 +23,19 @@ interface LoginFormProps {
 export function LoginForm({ nextPath }: LoginFormProps) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    const search = window.location.search;
+    const isInviteOrRecoveryHash =
+      hash.includes("access_token=") &&
+      (hash.includes("type=invite") || hash.includes("type=recovery"));
+    const hasPkceCode = new URLSearchParams(search).has("code");
+
+    if (isInviteOrRecoveryHash || hasPkceCode) {
+      window.location.replace(`/set-password${search}${hash}`);
+    }
+  }, []);
 
   const {
     register,

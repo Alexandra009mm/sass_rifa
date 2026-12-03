@@ -289,7 +289,7 @@ export async function inviteClientOperator(
       normalizedEmail,
       {
         data: { full_name: input.fullName },
-        redirectTo: `${NEXT_PUBLIC_APP_URL}/login`,
+        redirectTo: `${NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/set-password`,
       },
     );
 
