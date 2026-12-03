@@ -35,10 +35,11 @@ export function resolveDatabaseSslOption(databaseUrl: string): "require" | undef
 function createDb() {
   const { DATABASE_URL } = getServerEnv();
   const ssl = resolveDatabaseSslOption(DATABASE_URL);
-  // Disable prepared statements to stay compatible with Supavisor transaction pooling (port 6543).
+  // Disable prepared statements to stay compatible with Supavisor transaction pooling (port 6543)
+  // and bound per-instance connections on serverless deployments.
   const queryClient = postgres(DATABASE_URL, {
     prepare: false,
-    max: 10,
+    max: ssl ? 5 : 10,
     idle_timeout: 20,
     connect_timeout: 10,
     ...(ssl ? { ssl } : {}),

@@ -15,7 +15,7 @@ import { uuidSchema } from "@/shared/validation/common";
 export type AllowedAssetKind = "PRIZE" | "COVER" | "REFERENCE" | "LOGO" | "PAYMENT_PROOF";
 export type AllowedImageMime = "image/png" | "image/jpeg" | "image/webp";
 
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MiB
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MiB (safe under Vercel 4.5 MB serverless limit)
 
 /**
  * Inspects actual file header magic bytes to determine real image MIME type.
@@ -85,7 +85,7 @@ export async function uploadRaffleMediaAsset(params: {
   }
 
   if (params.fileBuffer.byteLength === 0 || params.fileBuffer.byteLength > MAX_UPLOAD_BYTES) {
-    throw createValidationError("El archivo debe pesar entre 1 byte y 10 MB.");
+    throw createValidationError("El archivo debe pesar entre 1 byte y 4 MB.");
   }
 
   const detectedMime = detectImageMimeFromBytes(params.fileBuffer);

@@ -98,6 +98,14 @@ export function PaymentsManager({ raffleId, initialPayments }: PaymentsManagerPr
   async function handleUploadProof(paymentId: string, event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setFeedback({
+        type: "error",
+        text: "El comprobante no debe superar los 4 MB.",
+      });
+      event.target.value = "";
+      return;
+    }
     setUploadingId(paymentId);
     setFeedback(null);
     try {
@@ -107,11 +115,21 @@ export function PaymentsManager({ raffleId, initialPayments }: PaymentsManagerPr
         method: "POST",
         body: fd,
       });
-      const json = (await res.json()) as { error?: { message?: string } };
+      const rawText = await res.text();
+      let parsedMessage: string | undefined;
+      try {
+        const json = JSON.parse(rawText) as { error?: { message?: string } };
+        parsedMessage = json.error?.message;
+      } catch {
+        parsedMessage = undefined;
+      }
       if (!res.ok) {
         setFeedback({
           type: "error",
-          text: json.error?.message ?? "No se pudo adjuntar el comprobante.",
+          text:
+            res.status === 413
+              ? "El comprobante supera el tamaño máximo permitido (4 MB)."
+              : (parsedMessage ?? "No se pudo adjuntar el comprobante."),
         });
         return;
       }

@@ -215,6 +215,15 @@ export function DesignStudio({
       return;
     }
 
+    if (file.size > 4 * 1024 * 1024) {
+      setFeedback({
+        type: "error",
+        text: "La imagen no debe superar los 4 MB para garantizar una carga segura.",
+      });
+      event.target.value = "";
+      return;
+    }
+
     setUploading(true);
     setFeedback(null);
     try {
@@ -226,11 +235,22 @@ export function DesignStudio({
         method: "POST",
         body: formData,
       });
-      const json = (await res.json()) as { error?: { message?: string } };
+      const rawText = await res.text();
+      let parsedMessage: string | undefined;
+      try {
+        const json = JSON.parse(rawText) as { error?: { message?: string } };
+        parsedMessage = json.error?.message;
+      } catch {
+        parsedMessage = undefined;
+      }
+
       if (!res.ok) {
         setFeedback({
           type: "error",
-          text: json.error?.message ?? "No fue posible cargar la imagen.",
+          text:
+            res.status === 413
+              ? "La imagen supera el tamaño máximo permitido (4 MB)."
+              : (parsedMessage ?? "No fue posible cargar la imagen."),
         });
         return;
       }

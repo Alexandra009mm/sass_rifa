@@ -1,47 +1,47 @@
 import { createForbiddenError } from "@/shared/errors/app-error";
 
+function extractRequestHost(headers: Headers): string | null {
+  const rawHost = headers.get("x-forwarded-host") ?? headers.get("host");
+  const normalized = rawHost?.split(",")[0]?.trim();
+  return normalized || null;
+}
+
+function assertHeaderMatchesHost(
+  headerValue: string,
+  hostHeader: string | null,
+  invalidMessage: string,
+): void {
+  let headerHost: string;
+  try {
+    headerHost = new URL(headerValue).host;
+  } catch {
+    throw createForbiddenError(invalidMessage);
+  }
+
+  if (!hostHeader || headerHost !== hostHeader) {
+    throw createForbiddenError("Origen de solicitud no autorizado.");
+  }
+}
+
 /**
  * Validates Origin/Referer against the request Host for mutating endpoints (CSRF protection).
  * Allows same-origin browser requests and server-to-server calls without Origin only when
- * explicitly enabled in test environments.
+ * no cookie-authenticated session is relied upon.
  */
 export function assertSameOriginRequest(request: Request): void {
   const originHeader = request.headers.get("origin");
-  const hostHeader = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const hostHeader = extractRequestHost(request.headers);
 
   if (!originHeader) {
-    // Non-browser scripts or curl calls without Origin are allowed on public API endpoints only
-    // when no cookie-authenticated session is relied upon, or blocked on authenticated mutations.
-    // Checking Referer as fallback when Origin is absent on browser requests.
     const referer = request.headers.get("referer");
     if (!referer) {
       return;
     }
-
-    try {
-      const refererHost = new URL(referer).host;
-      if (hostHeader && refererHost !== hostHeader) {
-        throw createForbiddenError("Origen de solicitud no autorizado.");
-      }
-      return;
-    } catch (error) {
-      if (error instanceof Error && error.name === "AppError") {
-        throw error;
-      }
-      throw createForbiddenError("Origen de solicitud no autorizado.");
-    }
+    assertHeaderMatchesHost(referer, hostHeader, "Origen de solicitud no autorizado.");
+    return;
   }
 
-  let originHost: string;
-  try {
-    originHost = new URL(originHeader).host;
-  } catch {
-    throw createForbiddenError("Cabecera Origin inválida.");
-  }
-
-  if (!hostHeader || originHost !== hostHeader) {
-    throw createForbiddenError("Origen de solicitud no autorizado.");
-  }
+  assertHeaderMatchesHost(originHeader, hostHeader, "Cabecera Origin inválida.");
 }
 
 /**
@@ -49,10 +49,10 @@ export function assertSameOriginRequest(request: Request): void {
  */
 export function assertAuthenticatedMutationOrigin(request: Request): void {
   const originHeader = request.headers.get("origin");
-  const hostHeader = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const hostHeader = extractRequestHost(request.headers);
 
   if (!originHeader) {
-    // Allow non-browser automated tests in NODE_ENV=test when explicit header absent,
+    // Allow automated tests in NODE_ENV=test when explicit header is absent,
     // while requiring Origin on all production/development browser mutations.
     if (process.env.NODE_ENV === "test") {
       return;
@@ -60,14 +60,5 @@ export function assertAuthenticatedMutationOrigin(request: Request): void {
     throw createForbiddenError("Se requiere cabecera Origin válida para esta operación.");
   }
 
-  let originHost: string;
-  try {
-    originHost = new URL(originHeader).host;
-  } catch {
-    throw createForbiddenError("Cabecera Origin inválida.");
-  }
-
-  if (!hostHeader || originHost !== hostHeader) {
-    throw createForbiddenError("Origen de solicitud no autorizado.");
-  }
+  assertHeaderMatchesHost(originHeader, hostHeader, "Cabecera Origin inválida.");
 }
