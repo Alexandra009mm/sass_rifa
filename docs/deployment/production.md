@@ -16,7 +16,11 @@ Production uses **Vercel** (Next.js App Router, Node.js runtime) and **Supabase*
    ALTER ROLE app_executor WITH PASSWORD '<strong-random-secret>';
    ```
 2. **Configure Transaction Pooler (`DATABASE_URL`)**:
-   Point `DATABASE_URL` in Vercel to Supabase's Supavisor **Transaction Pooler** (`port 6543`) using the `app_executor` credentials. `src/infrastructure/database/client.ts` configures `prepare: false`.
+   Point `DATABASE_URL` in Vercel to Supabase's Supavisor **Transaction Pooler** (`port 6543`) using the project-qualified username `app_executor.<project-ref>`, the rotated password, and `?sslmode=require` (see `.env.production.example`). `src/infrastructure/database/client.ts` configures `prepare: false` and enforces TLS (`ssl: "require"`) for remote hosts.
+   You can verify live connectivity without mutating production data using:
+   ```bash
+   npm run db:verify:prod
+   ```
 3. **Disable Public Signups & Enforce MFA**:
    In Supabase Dashboard -> Authentication -> Providers/Settings:
    - Disable public email signups (`enable_signup = false`).

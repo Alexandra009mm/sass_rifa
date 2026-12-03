@@ -20,7 +20,9 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:status": "supabase status",
-    "db:seed": "tsx --env-file=.env.local scripts/seed-local.ts"
+    "db:seed": "tsx --env-file=.env.local scripts/seed-local.ts",
+    "db:verify": "tsx --env-file=.env.local scripts/verify-db-connection.ts",
+    "db:verify:prod": "tsx --env-file=.env.production.local scripts/verify-db-connection.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",

@@ -5,31 +5,60 @@ import * as schema from "@/infrastructure/database/schema";
 import { getServerEnv } from "@/shared/config/env";
 import { uuidSchema } from "@/shared/validation/common";
 
-type DatabaseInstance = ReturnType<typeof createDb>;
-export type DbTransaction = Parameters<Parameters<DatabaseInstance["transaction"]>[0]>[0];
+type DatabaseClientBundle = ReturnType<typeof createDb>;
+export type DbTransaction = Parameters<Parameters<DatabaseClientBundle["db"]["transaction"]>[0]>[0];
+
+const LOCAL_DATABASE_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "host.docker.internal"]);
+
+/**
+ * Resolves TLS configuration for PostgreSQL connections.
+ * Respects explicit `ssl` / `sslmode` URL query parameters and enforces `require` for remote hosts.
+ */
+export function resolveDatabaseSslOption(databaseUrl: string): "require" | undefined {
+  try {
+    const parsed = new URL(databaseUrl);
+    if (parsed.searchParams.has("ssl") || parsed.searchParams.has("sslmode")) {
+      return undefined;
+    }
+
+    const hostname = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    if (!hostname || LOCAL_DATABASE_HOSTS.has(hostname)) {
+      return undefined;
+    }
+
+    return "require";
+  } catch {
+    return undefined;
+  }
+}
 
 function createDb() {
   const { DATABASE_URL } = getServerEnv();
+  const ssl = resolveDatabaseSslOption(DATABASE_URL);
   // Disable prepared statements to stay compatible with Supavisor transaction pooling (port 6543).
   const queryClient = postgres(DATABASE_URL, {
     prepare: false,
     max: 10,
     idle_timeout: 20,
     connect_timeout: 10,
+    ...(ssl ? { ssl } : {}),
   });
 
-  return drizzle(queryClient, { schema });
+  return {
+    db: drizzle(queryClient, { schema }),
+    queryClient,
+  };
 }
 
 const globalForDb = globalThis as unknown as {
-  __sortiaDb?: DatabaseInstance;
+  __sortiaDb?: DatabaseClientBundle;
 };
 
 /**
  * Returns a singleton Drizzle client for server-side execution only.
  * Never call raw queries on this instance for user data; always enter via an RLS helper below.
  */
-function getDb(): DatabaseInstance {
+function getDb(): DatabaseClientBundle["db"] {
   if (typeof window !== "undefined") {
     throw new Error("Database access is forbidden in browser environments.");
   }
@@ -38,7 +67,17 @@ function getDb(): DatabaseInstance {
     globalForDb.__sortiaDb = createDb();
   }
 
-  return globalForDb.__sortiaDb;
+  return globalForDb.__sortiaDb.db;
+}
+
+/**
+ * Gracefully closes the pooled PostgreSQL client (used by CLI verification scripts).
+ */
+export async function closeDb(): Promise<void> {
+  if (globalForDb.__sortiaDb) {
+    await globalForDb.__sortiaDb.queryClient.end({ timeout: 5 });
+    globalForDb.__sortiaDb = undefined;
+  }
 }
 
 /**
