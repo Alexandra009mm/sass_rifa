@@ -33,6 +33,7 @@ function buildContentSecurityPolicy(): string {
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   images: {
     // Images stored in Supabase Storage are validated server-side; restrict remote patterns explicitly.
     remotePatterns: [
