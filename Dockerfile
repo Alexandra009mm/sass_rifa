@@ -6,8 +6,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_OPTIONS="--dns-result-order=ipv4first"
 
 FROM base AS deps
-COPY package.json package-lock.json* ./
-RUN npm ci --ignore-scripts --no-audit --no-fund --maxsockets=4 --fetch-retries=5 --fetch-retry-mintimeout=2000 --fetch-retry-maxtimeout=15000
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+  npm ci --ignore-scripts --no-audit --no-fund --maxsockets=4 --fetch-retries=5 --fetch-retry-mintimeout=2000 --fetch-retry-maxtimeout=15000
 
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules

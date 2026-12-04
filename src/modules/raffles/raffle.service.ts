@@ -24,6 +24,7 @@ import {
   createNotFoundError,
   createValidationError,
 } from "@/shared/errors/app-error";
+import { toPublicSupabaseUrl } from "@/shared/config/env";
 import { slugSchema, uuidSchema } from "@/shared/validation/common";
 
 export const createRaffleInputSchema = z.object({
@@ -316,7 +317,7 @@ export async function signPublishedRaffleAssets(theme: RaffleThemeConfig): Promi
     const urlByPath = new Map<string, string>();
     for (const item of data) {
       if (item.path && item.signedUrl) {
-        urlByPath.set(item.path, item.signedUrl);
+        urlByPath.set(item.path, toPublicSupabaseUrl(item.signedUrl));
       }
     }
 

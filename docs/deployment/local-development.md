@@ -34,6 +34,11 @@ Copy `.env.example` to `.env.local` and populate `NEXT_PUBLIC_SUPABASE_PUBLISHAB
 cp .env.example .env.local
 ```
 
+The example also includes `DATABASE_URL_DOCKER` and `SUPABASE_DOCKER_INTERNAL_URL`
+for Compose. Keep the same database credentials as `DATABASE_URL`, changing its
+host to `host.docker.internal`, and leave the browser-facing
+`NEXT_PUBLIC_SUPABASE_URL` at `127.0.0.1`.
+
 ## 4. Apply Migrations & Seed Development Data
 
 Reset the local database with official SQL migrations (`supabase/migrations/*`):
@@ -59,8 +64,14 @@ npm run dev
 Or run the production-like Next.js container connected to the local Supabase stack:
 
 ```bash
-docker compose up --build
+docker compose --env-file .env.local up --build
 ```
+
+Compose passes only the web runtime variables it needs. `DATABASE_URL_DOCKER` and
+`SUPABASE_DOCKER_INTERNAL_URL` route server-side requests through Docker Desktop's
+`host.docker.internal`; the public `NEXT_PUBLIC_SUPABASE_URL` remains on
+`127.0.0.1` so the browser can reach Supabase. The web container binds only to
+`127.0.0.1:3000` on the host. Stop it with `docker compose down`.
 
 ## 6. Run Tests & Quality Checks
 

@@ -13,7 +13,7 @@ import {
   rafflePromoConfigSchema,
   raffleThemeConfigSchema,
 } from "@/modules/themes/theme.schema";
-import { getPublicEnv } from "@/shared/config/env";
+import { getPublicEnv, toPublicSupabaseUrl } from "@/shared/config/env";
 import { createConflictError, createNotFoundError } from "@/shared/errors/app-error";
 import { stablePayloadHash } from "@/shared/security/hash";
 import { formatBogotaDateTime, formatCop } from "@/shared/validation/colombia";
@@ -132,7 +132,7 @@ export async function generatePromotionalAsset(
       });
     return {
       asset: existing,
-      signedUrl: signed?.signedUrl ?? null,
+      signedUrl: signed?.signedUrl ? toPublicSupabaseUrl(signed.signedUrl) : null,
       reused: true,
     };
   }
@@ -251,7 +251,7 @@ export async function generatePromotionalAsset(
 
   return {
     asset: insertedAsset,
-    signedUrl: signed?.signedUrl ?? null,
+    signedUrl: signed?.signedUrl ? toPublicSupabaseUrl(signed.signedUrl) : null,
     reused: false,
   };
 }
@@ -284,7 +284,7 @@ export async function listPromotionalAssets(
         });
       return {
         ...row,
-        signedUrl: data?.signedUrl ?? null,
+        signedUrl: data?.signedUrl ? toPublicSupabaseUrl(data.signedUrl) : null,
       };
     }),
   );

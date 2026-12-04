@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { getServerEnv } from "@/shared/config/env";
+import { getServerEnv, getSupabaseServerUrl } from "@/shared/config/env";
 
 /**
  * Creates a privileged Supabase Admin client strictly for Auth Admin invites and signed Storage operations.
@@ -10,9 +10,9 @@ export function createSupabaseAdminClient() {
     throw new Error("Supabase Admin client cannot be initialized in the browser.");
   }
 
-  const { NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = getServerEnv();
+  const { SUPABASE_SERVICE_ROLE_KEY } = getServerEnv();
 
-  return createClient(NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  return createClient(getSupabaseServerUrl(), SUPABASE_SERVICE_ROLE_KEY, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,

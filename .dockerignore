@@ -5,6 +5,10 @@ node_modules
 coverage
 playwright-report
 test-results
+dist
+out
+.vercel
+.turbo
 supabase/.temp
 supabase/.branches
 .env

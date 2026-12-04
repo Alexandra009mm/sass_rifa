@@ -26,6 +26,7 @@ import {
   createForbiddenError,
   createNotFoundError,
 } from "@/shared/errors/app-error";
+import { toPublicSupabaseUrl } from "@/shared/config/env";
 import { uuidSchema } from "@/shared/validation/common";
 import { uploadRaffleMediaAsset } from "@/modules/themes/storage-upload.service";
 
@@ -463,7 +464,7 @@ export async function getPaymentProofSignedUrl(
     throw new Error("Supabase Storage returned no signed URL for the payment proof.");
   }
 
-  return data.signedUrl;
+  return toPublicSupabaseUrl(data.signedUrl);
 }
 
 /**

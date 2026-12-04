@@ -1,16 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getPublicEnv } from "@/shared/config/env";
+import { getPublicEnv, getSupabaseServerUrl } from "@/shared/config/env";
 
 /**
  * Refreshes Supabase SSR session cookies on incoming requests and returns verified claims when valid.
  */
 export async function createSupabaseProxySession(request: NextRequest) {
   let response = NextResponse.next({ request });
-  const { NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY } = getPublicEnv();
+  const { NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY } = getPublicEnv();
 
   const supabase = createServerClient(
-    NEXT_PUBLIC_SUPABASE_URL,
+    getSupabaseServerUrl(),
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
       cookies: {

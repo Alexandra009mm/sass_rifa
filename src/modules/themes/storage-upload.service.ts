@@ -10,6 +10,7 @@ import {
   createNotFoundError,
   createValidationError,
 } from "@/shared/errors/app-error";
+import { toPublicSupabaseUrl } from "@/shared/config/env";
 import { uuidSchema } from "@/shared/validation/common";
 
 export type AllowedAssetKind = "PRIZE" | "COVER" | "REFERENCE" | "LOGO" | "PAYMENT_PROOF";
@@ -191,7 +192,7 @@ export async function listRaffleMediaAssets(actor: SuperAdminActor, raffleId: st
         .createSignedUrl(row.objectPath, 1800);
       return {
         ...row,
-        signedUrl: data?.signedUrl ?? null,
+        signedUrl: data?.signedUrl ? toPublicSupabaseUrl(data.signedUrl) : null,
       };
     }),
   );

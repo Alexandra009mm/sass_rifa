@@ -9,6 +9,7 @@ const publicEnvSchema = z.object({
 
 const serverEnvSchema = publicEnvSchema.extend({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  SUPABASE_INTERNAL_URL: z.string().url().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   DATABASE_URL: z.string().min(1),
 });
@@ -62,6 +63,7 @@ export function getServerEnv(): ServerEnv {
     NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    SUPABASE_INTERNAL_URL: process.env.SUPABASE_INTERNAL_URL,
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
     DATABASE_URL: process.env.DATABASE_URL,
   });
@@ -73,4 +75,44 @@ export function getServerEnv(): ServerEnv {
 
   cachedServerEnv = parsed.data;
   return cachedServerEnv;
+}
+
+/**
+ * Returns the server-reachable Supabase URL without changing the browser-facing URL.
+ */
+export function getSupabaseServerUrl(): string {
+  if (typeof window !== "undefined") {
+    throw new Error("Server Supabase URL cannot be accessed in the browser.");
+  }
+
+  const internalUrl = process.env.SUPABASE_INTERNAL_URL;
+  if (!internalUrl) {
+    return getPublicEnv().NEXT_PUBLIC_SUPABASE_URL;
+  }
+
+  const parsed = z.string().url().safeParse(internalUrl);
+  if (!parsed.success) {
+    throw new Error(
+      "Invalid server environment configuration: SUPABASE_INTERNAL_URL must be a URL.",
+    );
+  }
+
+  return parsed.data;
+}
+
+/**
+ * Rewrites server-only Supabase origins before returning signed URLs to browsers.
+ */
+export function toPublicSupabaseUrl(url: string): string {
+  const internalUrl = new URL(getSupabaseServerUrl());
+  const publicUrl = new URL(getPublicEnv().NEXT_PUBLIC_SUPABASE_URL);
+  const signedUrl = new URL(url);
+
+  if (signedUrl.origin !== internalUrl.origin) {
+    return url;
+  }
+
+  signedUrl.protocol = publicUrl.protocol;
+  signedUrl.host = publicUrl.host;
+  return signedUrl.toString();
 }
