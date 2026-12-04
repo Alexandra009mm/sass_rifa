@@ -49,13 +49,18 @@ export function MfaChallengeForm() {
         );
         if (unverified) {
           for (const stale of unverified) {
-            await supabase.auth.mfa.unenroll({ factorId: stale.id });
+            const { error: unenrollError } = await supabase.auth.mfa.unenroll({
+              factorId: stale.id,
+            });
+            if (unenrollError && unenrollError.code !== "mfa_factor_not_found") {
+              throw unenrollError;
+            }
           }
         }
 
         const { data: enrollData, error: enrollError } = await supabase.auth.mfa.enroll({
           factorType: "totp",
-          friendlyName: "Sortia Admin",
+          friendlyName: `Sortia Admin ${crypto.randomUUID().slice(0, 8)}`,
         });
         if (enrollError || !enrollData) {
           throw enrollError ?? new Error("MFA enroll failed");

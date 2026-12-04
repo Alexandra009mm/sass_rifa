@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { LoginForm } from "@/components/auth/login-form";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { getAuthenticatedIdentity } from "@/modules/auth/auth.service";
 import { sanitizeInternalRedirect } from "@/shared/security/redirect";
 
@@ -30,10 +31,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <div className="w-full max-w-md rounded-3xl border border-brand-olive/45 bg-brand-cream p-6 sm:p-8">
         <div className="flex items-center justify-between gap-3 border-b border-brand-border pb-5">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-brand-ink text-sm font-bold text-brand-cream">
-              S
-            </span>
+            <BrandLogo />
             <div>
+              <p className="text-xs font-semibold tracking-wide text-brand-forest">Sortia</p>
               <h1 className="text-lg font-bold text-brand-ink">Iniciar sesión</h1>
               <p className="text-xs text-brand-forest">Acceso exclusivo para cuentas autorizadas</p>
             </div>

@@ -135,8 +135,8 @@ export function SetPasswordForm() {
     return (
       <div className="space-y-4 text-center">
         <p className="rounded-xl border border-[#8c1d18]/30 bg-[#fbe4e2] px-4 py-3 text-sm font-medium text-[#8c1d18]">
-          El enlace de invitación no es válido o ya expiró. Solicita una nueva invitación al
-          administrador.
+          El enlace no es válido o ya expiró. Solicita una nueva invitación o recuperación de
+          contraseña.
         </p>
         <Link
           href="/login"

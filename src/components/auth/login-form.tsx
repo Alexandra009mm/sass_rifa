@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -122,6 +123,14 @@ export function LoginForm({ nextPath }: LoginFormProps) {
             {errors.password.message}
           </p>
         ) : null}
+        <div className="mt-2 text-right">
+          <Link
+            href="/forgot-password"
+            className="text-xs font-semibold text-brand-forest underline underline-offset-2"
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
       </div>
 
       <button

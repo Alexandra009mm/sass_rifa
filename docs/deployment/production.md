@@ -27,7 +27,7 @@ Production uses **Vercel** (Next.js App Router, Node.js runtime) and **Supabase*
    - Disable public email signups (`enable_signup = false`).
    - Enable TOTP MFA (`enroll` and `verify`).
    - Bootstrap the initial `SUPER_ADMIN` manually and promote `public.profiles.platform_role = 'SUPER_ADMIN'` via SQL Editor.
-     In Authentication -> URL Configuration, set the production Site URL and add the exact `${NEXT_PUBLIC_APP_URL}/set-password` URL to the redirect allowlist. In Authentication -> Email Templates -> Invite user, keep the link pointed at `{{ .ConfirmationURL }}` so Supabase honors the invitation's `redirectTo`; configure a production SMTP provider to deliver the message.
+     In Authentication -> URL Configuration, set the production Site URL and add the exact `${NEXT_PUBLIC_APP_URL}/set-password` URL to the redirect allowlist. In Authentication -> Email Templates -> Invite user and Reset Password, keep the links pointed at `{{ .ConfirmationURL }}` so Supabase honors each flow's `redirectTo`; configure a production SMTP provider to deliver both messages.
 4. **Never Auto-Migrate at Runtime**:
    Apply migrations intentionally before deploying incompatible app versions using `supabase db push` or controlled release pipelines.
 

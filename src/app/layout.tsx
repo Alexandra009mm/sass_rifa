@@ -21,6 +21,10 @@ export const metadata: Metadata = {
   },
   description:
     "Plataforma SaaS multi-tenant para gestionar, personalizar y operar rifas digitales con integridad financiera.",
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({

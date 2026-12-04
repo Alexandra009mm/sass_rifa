@@ -17,6 +17,17 @@ Sortia delegates credential storage, password verification, JWT issuance, refres
 
 A client is a tenant/business record, not a login account. Its contact email is stored for contact purposes; access is granted separately by inviting an operator to that client. The invitation creates a Supabase Auth user when the email is new, and the database trigger creates the corresponding `profiles` row. Supabase sends the invitation email; the invited person follows its link to `/set-password` and chooses their own password. Sortia does not generate or send a password. If that email already has an Auth account, no new invitation email is sent: the flow attaches or reactivates the client membership and the person keeps their existing password.
 
+## Password Recovery
+
+The login page links to `/forgot-password`, which calls Supabase Auth
+`resetPasswordForEmail()` and redirects to `/set-password`. The confirmation code
+creates a temporary recovery session; the user sets a new password with
+`auth.updateUser()`. The response is intentionally generic so the page does not
+reveal whether an email belongs to an account. Configure Supabase's Reset Password
+email template to use `{{ .ConfirmationURL }}`, allow the exact production
+`/set-password` redirect URL, and configure SMTP before enabling this flow in
+production.
+
 ## Authentication & MFA Flow
 
 ```mermaid

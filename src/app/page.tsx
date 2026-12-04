@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { getAuthenticatedIdentity } from "@/modules/auth/auth.service";
 import { redirect } from "next/navigation";
+import { BrandLogo } from "@/components/brand/brand-logo";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +23,7 @@ export default async function HomePage() {
       <div className="mx-auto flex max-w-4xl flex-col gap-8">
         <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-olive/40 bg-brand-sage px-6 py-4">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand-ink text-sm font-bold text-brand-cream">
-              S
-            </span>
+            <BrandLogo size={36} />
             <div>
               <p className="text-base font-bold tracking-tight text-brand-ink">Sortia</p>
               <p className="text-xs text-brand-forest">Gestión centralizada de rifas digitales</p>

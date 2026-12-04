@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { BrandLogo } from "@/components/brand/brand-logo";
 
 export interface NavItem {
   href: string;
@@ -66,9 +67,7 @@ export function AppShell({
               href={variant === "admin" ? "/admin" : "/dashboard"}
               className="flex items-center gap-3"
             >
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-ink text-sm font-bold text-brand-cream">
-                S
-              </span>
+              <BrandLogo size={36} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-brand-ink">{brandTitle}</p>
                 <p className="truncate text-xs text-brand-forest">
