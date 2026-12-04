@@ -212,6 +212,47 @@ describe("PostgreSQL Concurrency, Idempotency & Financial Integrity", () => {
     expect(confirmedRow?.amountCop).toBe(15000);
   });
 
+  it("serializes payment confirmation against reservation release without deadlocks", async () => {
+    const receipt = await createPublicReservation({
+      slug: raffleSlug,
+      rawBody: {
+        ticketNumbers: ["50"],
+        buyerName: "Comprador Concurrente",
+        buyerPhone: "3178889900",
+        privacyAccepted: true,
+      },
+      idempotencyKey: randomUUID(),
+      clientIp: "10.0.3.2",
+      correlationId: randomUUID(),
+    });
+
+    const paymentsList = await listRafflePayments(fx.opNorthActor, raffleId, {
+      status: "PENDING",
+      page: 1,
+      pageSize: 100,
+    });
+    const targetPayment = paymentsList.items.find((p) => p.reservationId === receipt.reservationId);
+    expect(targetPayment).toBeDefined();
+
+    const outcomes = await Promise.allSettled([
+      confirmPayment(fx.opNorthActor, targetPayment!.id, {}, randomUUID()),
+      releaseReservation(
+        fx.opNorthActor,
+        receipt.reservationId,
+        "Prueba de concurrencia",
+        randomUUID(),
+      ),
+    ]);
+
+    expect(outcomes.filter((outcome) => outcome.status === "fulfilled")).toHaveLength(1);
+    const failures = outcomes.filter((outcome) => outcome.status === "rejected");
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toMatchObject({
+      status: "rejected",
+      reason: { statusCode: 409 },
+    });
+  });
+
   it("blocks confirming an expired reservation when its ticket was already reassigned (RN-21)", async () => {
     const expiredReceipt = await createPublicReservation({
       slug: raffleSlug,

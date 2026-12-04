@@ -283,6 +283,7 @@ export async function inviteClientOperator(
   }
 
   let userId = listData.users.find((u) => u.email?.toLowerCase() === normalizedEmail)?.id;
+  let invitationSent = false;
 
   if (!userId) {
     const { data: invited, error: inviteError } = await adminSupabase.auth.admin.inviteUserByEmail(
@@ -297,9 +298,10 @@ export async function inviteClientOperator(
       throw inviteError ?? new Error("Failed to invite user via Supabase Auth Admin.");
     }
     userId = invited.user.id;
+    invitationSent = true;
   }
 
-  return withAuthenticatedRls(actor.userId, async (tx) => {
+  const membership = await withAuthenticatedRls(actor.userId, async (tx) => {
     const [membership] = await tx
       .insert(clientMemberships)
       .values({
@@ -328,6 +330,12 @@ export async function inviteClientOperator(
 
     return membership;
   });
+
+  if (!membership) {
+    throw new Error("Operator invitation returned no membership.");
+  }
+
+  return { ...membership, invitationSent };
 }
 
 export async function setMembershipActiveState(

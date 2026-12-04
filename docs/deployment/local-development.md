@@ -48,6 +48,8 @@ Provision synthetic local accounts (`SUPER_ADMIN` and two tenant `CLIENT_OPERATO
 npm run db:seed
 ```
 
+Invitation emails sent by local Supabase are captured by Inbucket at `http://127.0.0.1:54324`; they are not delivered to an external mailbox. Open the invitation there and follow its link to `/set-password`. The redirect URL allowlist includes both local hostnames and application paths.
+
 ## 5. Run the Application
 
 ```bash

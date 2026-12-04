@@ -114,7 +114,10 @@ export function ClientsManager({ initialClients }: ClientsManagerProps) {
       body: JSON.stringify(values),
     });
 
-    const json = (await res.json()) as { error?: { message?: string } };
+    const json = (await res.json()) as {
+      data?: { invitationSent?: boolean };
+      error?: { message?: string };
+    };
     if (!res.ok) {
       setFeedback({
         type: "error",
@@ -126,7 +129,9 @@ export function ClientsManager({ initialClients }: ClientsManagerProps) {
     inviteForm.reset();
     setFeedback({
       type: "success",
-      text: `Invitación enviada y membresía activada para ${values.email}.`,
+      text: json.data?.invitationSent
+        ? `Invitación enviada a ${values.email}. Debe abrir el correo y crear su contraseña.`
+        : `La cuenta ${values.email} ya existía. Se activó su membresía; debe iniciar sesión con su contraseña actual.`,
     });
     setInviteTarget(null);
     await refreshClients();

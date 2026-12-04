@@ -99,6 +99,24 @@ jobs:
           npm run test:integration
           npm run test:security
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Seed E2E fixtures and run browser tests
+        env:
+          NODE_ENV: development
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_APP_NAME: Sortia
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          DATABASE_URL: postgresql://app_executor:app_executor_local_dev_password@127.0.0.1:54322/postgres
+          DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          STATUS_JSON=$(supabase status -o json)
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(echo "$STATUS_JSON" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.ANON_KEY || d.PUBLISHABLE_KEY)")
+          export SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS_JSON" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.SERVICE_ROLE_KEY)")
+          npx tsx scripts/seed-local.ts
+          npm run test:e2e
+
       - name: Stop local Supabase stack
         if: always()
         run: supabase stop

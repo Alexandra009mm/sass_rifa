@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { withAuthenticatedRls } from "@/infrastructure/database/client";
+import { withAuthenticatedRls, type DbTransaction } from "@/infrastructure/database/client";
 import {
   buyers,
   payments,
@@ -36,6 +36,58 @@ export const confirmPaymentInputSchema = z.object({
 export const rejectPaymentInputSchema = z.object({
   reason: z.string().trim().min(3, "Indica el motivo del rechazo.").max(300),
 });
+
+async function lockPaymentAndReservation(tx: DbTransaction, paymentId: string) {
+  const [paymentReference] = await tx
+    .select({ reservationId: payments.reservationId })
+    .from(payments)
+    .where(eq(payments.id, paymentId))
+    .limit(1);
+
+  if (!paymentReference) {
+    throw createNotFoundError("El registro de pago no existe.");
+  }
+
+  const reservationRows = await tx.execute<{
+    id: string;
+    status: ReservationStatus;
+    expires_at: Date | string;
+  }>(sql`
+    SELECT id, status, expires_at
+    FROM public.reservations
+    WHERE id = ${paymentReference.reservationId}::uuid
+    FOR UPDATE
+  `);
+  const reservation = reservationRows[0];
+
+  if (!reservation) {
+    throw createNotFoundError("La reserva asociada al pago no existe.");
+  }
+
+  const paymentRows = await tx.execute<{
+    id: string;
+    reservation_id: string;
+    raffle_id: string;
+    client_id: string;
+    amount_cop: number;
+    status: PaymentStatus;
+  }>(sql`
+    SELECT id, reservation_id, raffle_id, client_id, amount_cop, status
+    FROM public.payments
+    WHERE id = ${paymentId}::uuid
+    FOR UPDATE
+  `);
+  const payment = paymentRows[0];
+
+  if (!payment) {
+    throw createNotFoundError("El registro de pago no existe.");
+  }
+  if (payment.reservation_id !== reservation.id) {
+    throw createConflictError("La reserva asociada al pago cambió durante la operación.");
+  }
+
+  return { payment, reservation };
+}
 
 export interface OperatorPaymentRow {
   id: string;
@@ -146,47 +198,13 @@ export async function confirmPayment(
   const input = confirmPaymentInputSchema.parse(rawInput ?? {});
 
   return withAuthenticatedRls(actor.userId, async (tx) => {
-    const paymentRows = await tx.execute<{
-      id: string;
-      reservation_id: string;
-      raffle_id: string;
-      client_id: string;
-      amount_cop: number;
-      status: PaymentStatus;
-    }>(sql`
-      SELECT id, reservation_id, raffle_id, client_id, amount_cop, status
-      FROM public.payments
-      WHERE id = ${safePaymentId}::uuid
-      FOR UPDATE
-    `);
-
-    const payment = paymentRows[0];
-    if (!payment) {
-      throw createNotFoundError("El registro de pago no existe.");
-    }
+    const { payment, reservation } = await lockPaymentAndReservation(tx, safePaymentId);
 
     if (actor.role === "CLIENT_OPERATOR" && !actor.clientIds.includes(payment.client_id)) {
       throw createForbiddenError();
     }
 
     assertPaymentTransition(payment.status, "CONFIRMED");
-
-    const resRows = await tx.execute<{
-      id: string;
-      status: ReservationStatus;
-      expires_at: Date | string;
-    }>(sql`
-      SELECT id, status, expires_at
-      FROM public.reservations
-      WHERE id = ${payment.reservation_id}::uuid
-      FOR UPDATE
-    `);
-
-    const reservation = resRows[0];
-    if (!reservation) {
-      throw createNotFoundError("La reserva asociada al pago no existe.");
-    }
-
     assertReservationTransition(reservation.status, "CONFIRMED");
 
     const [raffleRow] = await tx
@@ -314,45 +332,13 @@ export async function rejectPayment(
   const input = rejectPaymentInputSchema.parse(rawInput);
 
   return withAuthenticatedRls(actor.userId, async (tx) => {
-    const paymentRows = await tx.execute<{
-      id: string;
-      reservation_id: string;
-      raffle_id: string;
-      client_id: string;
-      amount_cop: number;
-      status: PaymentStatus;
-    }>(sql`
-      SELECT id, reservation_id, raffle_id, client_id, amount_cop, status
-      FROM public.payments
-      WHERE id = ${safePaymentId}::uuid
-      FOR UPDATE
-    `);
-
-    const payment = paymentRows[0];
-    if (!payment) {
-      throw createNotFoundError("El registro de pago no existe.");
-    }
+    const { payment, reservation } = await lockPaymentAndReservation(tx, safePaymentId);
 
     if (actor.role === "CLIENT_OPERATOR" && !actor.clientIds.includes(payment.client_id)) {
       throw createForbiddenError();
     }
 
     assertPaymentTransition(payment.status, "REJECTED");
-
-    const resRows = await tx.execute<{
-      id: string;
-      status: ReservationStatus;
-    }>(sql`
-      SELECT id, status
-      FROM public.reservations
-      WHERE id = ${payment.reservation_id}::uuid
-      FOR UPDATE
-    `);
-
-    const reservation = resRows[0];
-    if (!reservation) {
-      throw createNotFoundError("La reserva asociada al pago no existe.");
-    }
 
     const now = new Date();
 
@@ -470,8 +456,11 @@ export async function getPaymentProofSignedUrl(
     .from("payment-proofs")
     .createSignedUrl(proofPath, 120);
 
-  if (error || !data?.signedUrl) {
-    throw createNotFoundError("No fue posible generar el enlace del comprobante.");
+  if (error) {
+    throw error;
+  }
+  if (!data?.signedUrl) {
+    throw new Error("Supabase Storage returned no signed URL for the payment proof.");
   }
 
   return data.signedUrl;

@@ -13,6 +13,10 @@ Sortia delegates credential storage, password verification, JWT issuance, refres
   - Sensitive server guards (`getAuthenticatedIdentity`, `requireSuperAdmin`, `requireClientOperator`) call `supabase.auth.getUser()` to confirm user validity with GoTrue and then verify live `profiles.is_active`, `clients.status`, and `client_memberships.is_active` inside PostgreSQL.
 - **Logout & Revocation**: `POST /api/v1/auth/logout` validates request `Origin` and invokes `supabase.auth.signOut()` clearing SSR session cookies. Deactivating a user or client immediately blocks access regardless of remaining token TTL.
 
+## Client Tenants and Operator Accounts
+
+A client is a tenant/business record, not a login account. Its contact email is stored for contact purposes; access is granted separately by inviting an operator to that client. The invitation creates a Supabase Auth user when the email is new, and the database trigger creates the corresponding `profiles` row. Supabase sends the invitation email; the invited person follows its link to `/set-password` and chooses their own password. Sortia does not generate or send a password. If that email already has an Auth account, no new invitation email is sent: the flow attaches or reactivates the client membership and the person keeps their existing password.
+
 ## Authentication & MFA Flow
 
 ```mermaid

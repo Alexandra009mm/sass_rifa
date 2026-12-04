@@ -313,7 +313,7 @@ paths:
           description: Client updated
   /admin/clients/{id}/invite:
     post:
-      summary: Invite CLIENT_OPERATOR to an active client
+      summary: Invite or assign CLIENT_OPERATOR to an active client
       parameters:
         - name: id
           in: path
@@ -323,7 +323,7 @@ paths:
             format: uuid
       responses:
         "201":
-          description: Operator invited
+          description: Membership activated; invitationSent indicates whether a new invitation email was sent
   /admin/memberships/{id}:
     patch:
       summary: Activate or revoke operator membership

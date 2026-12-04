@@ -11,7 +11,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_executor') THEN
     CREATE ROLE app_executor
       WITH LOGIN
-      PASSWORD 'app_executor_local_dev_password'
+      PASSWORD NULL
       NOSUPERUSER
       NOCREATEDB
       NOCREATEROLE
