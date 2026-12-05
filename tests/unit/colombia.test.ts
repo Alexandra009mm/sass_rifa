@@ -14,13 +14,17 @@ describe("Colombia regional formatting and phone validation", () => {
     expect(formatted).toContain("6:00");
   });
 
-  it("normalizes Colombian mobile numbers into E.164", () => {
+  it("accepts only 10-digit Colombian mobile numbers and normalizes them into E.164", () => {
     expect(normalizeColombianPhoneToE164("3001234567")).toBe("+573001234567");
-    expect(normalizeColombianPhoneToE164("300 123 4567")).toBe("+573001234567");
-    expect(normalizeColombianPhoneToE164("+57 311-555-8899")).toBe("+573115558899");
+    expect(normalizeColombianPhoneToE164("300 123 4567")).toBeNull();
+    expect(normalizeColombianPhoneToE164("+573111234567")).toBeNull();
+    expect(normalizeColombianPhoneToE164("573111234567")).toBeNull();
+    expect(normalizeColombianPhoneToE164("1234567890")).toBeNull();
     expect(normalizeColombianPhoneToE164("12345")).toBeNull();
 
-    const parsed = colombianPhoneSchema.parse("300 987 6543");
+    const parsed = colombianPhoneSchema.parse("3009876543");
     expect(parsed).toBe("+573009876543");
+    expect(() => colombianPhoneSchema.parse("+573009876543")).toThrow();
+    expect(() => colombianPhoneSchema.parse("300 987 6543")).toThrow();
   });
 });
