@@ -10,12 +10,13 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { ClientListItem } from "@/modules/clients/client.service";
 import { slugSchema } from "@/shared/validation/common";
+import { colombianPhoneInputSchema } from "@/shared/validation/phone";
 
 const createClientSchema = z.object({
   name: z.string().trim().min(2, "Ingresa el nombre del cliente.").max(120),
   slug: slugSchema,
   contactEmail: z.string().trim().email("Ingresa un correo válido.").max(254),
-  contactPhone: z.string().trim().max(25).optional(),
+  contactPhone: colombianPhoneInputSchema.optional().or(z.literal("")),
 });
 
 const inviteOperatorSchema = z.object({

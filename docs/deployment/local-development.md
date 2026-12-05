@@ -47,6 +47,9 @@ Reset the local database with official SQL migrations (`supabase/migrations/*`):
 npx supabase db reset --yes
 ```
 
+This local reset also runs `supabase/seed.sql` to configure the development-only
+`app_executor` password; it does not run in production deployments.
+
 Provision synthetic local accounts (`SUPER_ADMIN` and two tenant `CLIENT_OPERATOR` users):
 
 ```bash
@@ -54,6 +57,7 @@ npm run db:seed
 ```
 
 Invitation emails sent by local Supabase are captured by Inbucket at `http://127.0.0.1:54324`; they are not delivered to an external mailbox. Open the invitation there and follow its link to `/set-password`. The redirect URL allowlist includes both local hostnames and application paths.
+Password recovery requests from `/forgot-password` are captured in the same Inbucket inbox; open the reset email and use its link to set the new password on `/set-password`.
 
 ## 5. Run the Application
 

@@ -17,11 +17,16 @@ test.describe("Sortia public, operator & responsive workflows", () => {
       await page.goto("/login");
       await expect(page.getByLabel("Correo electrónico")).toBeVisible();
       await expect(page.getByLabel("Contraseña")).toBeVisible();
+      await expect(page.getByRole("link", { name: "¿Olvidaste tu contraseña?" })).toBeVisible();
       const loginOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
       );
       expect(loginOverflow).toBe(false);
     }
+
+    await page.goto("/forgot-password");
+    await expect(page.getByRole("heading", { name: "Recupera tu contraseña" })).toBeVisible();
+    await expect(page.getByLabel("Correo electrónico")).toBeVisible();
   });
 
   test("redirects unauthenticated access to /admin and /dashboard toward /login", async ({
@@ -41,8 +46,8 @@ test.describe("Sortia public, operator & responsive workflows", () => {
 
   test("handles /set-password cleanly when visited without an invite session", async ({ page }) => {
     await page.goto("/set-password");
-    await expect(page.getByRole("heading", { name: "Activa tu cuenta" })).toBeVisible();
-    await expect(page.getByText(/enlace de invitación no es válido o ya expiró/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Configura tu contraseña" })).toBeVisible();
+    await expect(page.getByText(/el enlace no es válido o ya expiró/i)).toBeVisible();
   });
 
   test("allows public buyer to inspect published raffle and submit reservation", async ({

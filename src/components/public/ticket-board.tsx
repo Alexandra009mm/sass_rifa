@@ -19,11 +19,11 @@ import type { RaffleThemeConfig } from "@/modules/themes/theme.schema";
 import type { PublicTicketView, TicketGridSummary } from "@/modules/tickets/ticket.service";
 import type { RaffleStatus } from "@/shared/domain/state-machines";
 import { formatBogotaDateTime, formatCop } from "@/shared/validation/colombia";
-import { colombianPhoneSchema } from "@/shared/validation/phone";
+import { colombianPhoneInputSchema } from "@/shared/validation/phone";
 
 const reservationFormSchema = z.object({
   buyerName: z.string().trim().min(2, "Ingresa tu nombre completo.").max(120),
-  buyerPhone: colombianPhoneSchema,
+  buyerPhone: colombianPhoneInputSchema,
   buyerEmail: z
     .string()
     .trim()
