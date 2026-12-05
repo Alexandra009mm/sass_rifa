@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { formatBogotaDateTime, formatCop } from "@/shared/validation/colombia";
-import { colombianPhoneSchema, normalizeColombianPhoneToE164 } from "@/shared/validation/phone";
+import {
+  colombianPhoneInputSchema,
+  colombianPhoneSchema,
+  normalizeColombianPhoneToE164,
+} from "@/shared/validation/phone";
 
 describe("Colombia regional formatting and phone validation", () => {
   it("formats COP integers cleanly without fractional digits", () => {
@@ -21,6 +25,10 @@ describe("Colombia regional formatting and phone validation", () => {
     expect(normalizeColombianPhoneToE164("573111234567")).toBeNull();
     expect(normalizeColombianPhoneToE164("1234567890")).toBeNull();
     expect(normalizeColombianPhoneToE164("12345")).toBeNull();
+
+    expect(colombianPhoneInputSchema.parse("3009876543")).toBe("3009876543");
+    expect(() => colombianPhoneInputSchema.parse("+573009876543")).toThrow();
+    expect(() => colombianPhoneInputSchema.parse("300 987 6543")).toThrow();
 
     const parsed = colombianPhoneSchema.parse("3009876543");
     expect(parsed).toBe("+573009876543");
